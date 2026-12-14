@@ -1,0 +1,30 @@
+{
+  "name": "difftape",
+  "version": "1.0.0",
+  "description": "Turn a git diff into a self-contained, animated SVG for your README.",
+  "license": "MIT",
+  "author": "Hugohong258",
+  "repository": "github:Hugohong258/difftape",
+  "homepage": "https://hugohong258.github.io/difftape/",
+  "keywords": ["git", "diff", "svg", "animation", "readme", "code", "cli"],
+  "type": "module",
+  "bin": { "difftape": "./bin/difftape.js" },
+  "exports": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "files": ["bin", "src", "README.zh-CN.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "test": "node --test",
+    "verify": "npm test && npm run build && git diff --exit-code -- docs/index.html assets/example.svg assets/after.svg",
+    "format": "prettier --write src bin scripts studio test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "esbuild": "0.28.2",
+    "gifenc": "1.0.3",
+    "prettier": "3.10.3"
+  }
+}

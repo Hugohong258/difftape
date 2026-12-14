@@ -1,0 +1,7 @@
+docs/
+assets/
+output/
+node_modules/
+studio/mark.svg
+studio/index.html
+package-lock.json

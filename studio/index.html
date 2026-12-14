@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Turn a git diff or two code snippets into an animated SVG, GIF or PNG for your README. Works offline.">
+  <meta name="theme-color" content="#f7f7f8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>DiffTape — Git diff to animated SVG</title>
+  <link rel="icon" href="{{icon}}">
+  <style>{{style}}</style>
+  <script type="text/plain" id="licenses">{{licenses}}</script>
+</head>
+<body>
+<header class="top">
+  <div class="shell nav">
+    <div class="brand"><img src="{{icon}}" alt="" width="34" height="34">DiffTape</div>
+    <span class="tagline" data-msg="tagline"></span>
+    <div class="actions">
+      <button id="lang" class="quiet"><i data-icon="globe"></i><span></span></button>
+      <button id="cli" class="quiet" data-tip="cli"><i data-icon="terminal"></i><span>CLI</span></button>
+      <a class="quiet" href="https://github.com/Hugohong258/difftape" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i data-icon="github"></i><span>GitHub</span></a>
+      <div class="popup-root">
+        <button id="export" class="primary" aria-expanded="false" aria-controls="exports"><i data-icon="download"></i><span data-msg="export"></span><i data-icon="arrow"></i></button>
+        <div class="popup exports" id="exports" hidden>
+          <button data-save="svg"><i data-icon="svg"></i><span><b data-msg="svg"></b><small data-msg="svgNote"></small></span></button>
+          <button data-save="gif"><i data-icon="film"></i><span><b data-msg="gif"></b><small data-msg="gifNote"></small></span></button>
+          <button data-save="png"><i data-icon="image"></i><span><b data-msg="png"></b><small data-msg="pngNote"></small></span></button>
+          <hr>
+          <button data-save="copy"><i data-icon="copy"></i><span data-msg="copy"></span></button>
+          <button data-save="md"><i data-icon="md"></i><span data-msg="markdown"></span></button>
+          <button data-save="link"><i data-icon="link"></i><span data-msg="editLink"></span></button>
+          <p data-msg="privacyExport"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <noscript>This editor requires JavaScript. All rendering happens on this device.</noscript>
+  <div class="workspace">
+    <section class="panel source" aria-labelledby="sourceHeading">
+      <div class="bar">
+        <h2 id="sourceHeading"><i data-icon="edit"></i><span data-msg="source"></span></h2>
+        <div class="row">
+          <div class="popup-root">
+            <button id="examples" class="quiet" aria-expanded="false" aria-controls="exampleList"><span data-msg="examples"></span><i data-icon="arrow"></i></button>
+            <div class="popup" id="exampleList" hidden></div>
+          </div>
+          <button id="import" class="outlined" data-tip="importTip"><i data-icon="folder"></i><span data-msg="import"></span></button>
+          <input type="file" multiple id="files" hidden>
+        </div>
+      </div>
+      <div class="mode">
+        <div class="segment" role="group" data-label="source">
+          <button id="diffMode" aria-pressed="true" data-msg="git"></button>
+          <button id="pairMode" aria-pressed="false" data-msg="pair"></button>
+        </div>
+        <div class="row">
+          <button id="paste" class="icon" data-tip="paste"><i data-icon="paste"></i></button>
+          <button id="reset" class="icon" data-tip="reset"><i data-icon="reset"></i></button>
+        </div>
+      </div>
+      <div id="patchBox" class="editor">
+        <pre id="paint" aria-hidden="true"></pre>
+        <textarea wrap="off" id="patch" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-label="git" data-placeholder="patchPlaceholder"></textarea>
+      </div>
+      <div id="pairBox" hidden>
+        <div class="pairbar">
+          <i data-icon="file"></i><input id="name" maxlength="160" data-label="name" placeholder="snippet.ts" spellcheck="false">
+          <button id="swap" class="icon" data-tip="swap"><i data-icon="swap"></i></button>
+        </div>
+        <label for="before" class="old" data-msg="before"></label>
+        <textarea wrap="off" id="before" spellcheck="false" autocapitalize="off" autocorrect="off" data-placeholder="beforePlaceholder"></textarea>
+        <label for="after" class="new" data-msg="after"></label>
+        <textarea wrap="off" id="after" spellcheck="false" autocapitalize="off" autocorrect="off" data-placeholder="afterPlaceholder"></textarea>
+      </div>
+      <div class="source-foot">
+        <i data-icon="file"></i>
+        <span class="path" id="path"></span>
+        <label class="select-hunk" hidden><select id="hunk" data-label="choose"></select><i data-icon="arrow"></i></label>
+        <span class="counts"><span class="added"></span><span class="removed"></span></span>
+      </div>
+    </section>
+    <div class="preview-home">
+      <section class="panel preview" aria-labelledby="previewHeading">
+        <div class="bar">
+          <h2 id="previewHeading"><i data-icon="film"></i><span data-msg="preview"></span></h2>
+          <div class="row">
+            <span id="dimensions"></span>
+            <button class="icon" id="expand" data-tip="expand"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <div class="stage">
+          <div id="screen"></div>
+          <div id="error" role="status" hidden>
+            <i data-icon="warning"></i>
+            <b data-msg="invalid"></b><p></p>
+            <button class="outlined" id="repair" data-msg="repair" hidden></button>
+          </div>
+        </div>
+        <div class="transport">
+          <button class="round" id="play" data-tip="pause"><i data-icon="pause"></i></button>
+          <output for="timeline" id="elapsed" aria-live="off">0.0</output>
+          <input type="range" id="timeline" min="0" max="1000" step="1" value="0" data-label="scrub">
+          <span id="durationLabel">5.0s</span>
+          <button class="icon" id="loop" aria-pressed="true" data-tip="loop"><i data-icon="loop"></i></button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="panel settings" data-label="customize">
+    <div class="setting colors">
+      <span class="caption" data-msg="background"></span>
+      <div id="swatches" role="group" data-label="background"></div>
+    </div>
+    <div class="setting code-theme">
+      <label class="caption" for="theme" data-msg="theme"></label>
+      <div class="select-theme">
+        <span class="theme-dot"></span>
+        <select id="theme">
+          <option value="night" data-msg="night"></option>
+          <option value="paper" data-msg="paper"></option>
+          <option value="ocean" data-msg="ocean"></option>
+        </select><i data-icon="arrow"></i>
+      </div>
+    </div>
+    <div class="setting">
+      <label class="caption" for="padding"><span data-msg="padding"></span><output id="padValue" for="padding"></output></label>
+      <input type="range" id="padding" min="0" max="160" step="1" value="64">
+    </div>
+    <div class="setting">
+      <label class="caption" for="duration"><span data-msg="duration"></span><output id="durationValue" for="duration"></output></label>
+      <input type="range" id="duration" min="2" max="15" step="0.1" value="5">
+    </div>
+    <div class="toggles">
+      <label><span data-msg="numbers"></span><input type="checkbox" role="switch" id="numbers" checked></label>
+      <label><span data-msg="highlight"></span><input type="checkbox" role="switch" id="highlight" checked></label>
+    </div>
+  </section>
+  <footer>
+    <span><i data-icon="lock"></i><span data-msg="local"></span></span>
+    <div class="row">
+      <button id="offline" class="quiet" data-tip="offline"><i data-icon="download"></i><span data-msg="offline"></span></button>
+      <button id="help" class="quiet"><i data-icon="key"></i><span data-msg="keys"></span></button>
+    </div>
+  </footer>
+</main>
+<dialog id="zoom" data-label="preview"></dialog>
+<dialog class="modal" id="guide" aria-labelledby="guideHeading">
+  <form method="dialog"><button class="icon" data-tip="close"><i data-icon="close"></i></button></form>
+  <h2 id="guideHeading"></h2>
+  <div id="guideText"></div>
+</dialog>
+<dialog class="modal" id="saving" aria-labelledby="savingTitle">
+  <h2 id="savingTitle" data-msg="encoding"></h2>
+  <progress max="1" value="0"></progress>
+  <form method="dialog"><button class="outlined" data-msg="cancel"></button></form>
+</dialog>
+<dialog class="modal" id="sharing" aria-labelledby="shareTitle">
+  <form method="dialog"><button class="icon" data-tip="close"><i data-icon="close"></i></button></form>
+  <h2 id="shareTitle" data-msg="editLink"></h2>
+  <p data-msg="shareNote"></p>
+  <button id="copyLink" class="primary"><i data-icon="link"></i><span data-msg="copyLink"></span></button>
+</dialog>
+<div id="drop" hidden><div><i data-icon="upload"></i><span data-msg="drop"></span></div></div>
+<div id="toast" role="status" hidden><span></span><button data-msg="undo" hidden></button></div>
+<script>{{script}}</script>
+</body>
+</html>
