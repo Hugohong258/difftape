@@ -3,6 +3,7 @@
   <p><strong>Turn a git diff into an animated SVG for your README.</strong></p>
   <p>
     <a href="https://hugohong258.github.io/difftape/"><b>Try it in your browser</b></a> ·
+    <a href="https://github.com/Hugohong258/difftape/releases/latest/download/DiffTape.html">Download offline</a> ·
     <a href="#cli">CLI</a> ·
     <a href="#javascript-api">JavaScript API</a> ·
     <a href="./README.zh-CN.md">简体中文</a>
@@ -13,7 +14,7 @@
       <img src="./assets/example.svg" width="760" alt="Two sequential requests become one Promise.all call. Click to edit the example.">
     </picture>
   </a>
-  <p><sub>This five-second loop is one 16 KB SVG. Click it to edit the example.</sub></p>
+  <p><sub>Click to edit this five-second loop. Compare the <a href="./assets/example.svg">16 KB SVG</a> and <a href="./assets/demo.gif">271 KB GIF</a>.</sub></p>
 </div>
 
 ```sh
@@ -52,7 +53,7 @@ DiffTape follows the parts of your code that move, fades out deleted tokens, and
 | PNG | Slides and screenshots | Captures the current frame at 2× resolution. |
 | Edit link | Asking someone to tweak a clip | Contains the selected code and settings. No backend or account. |
 
-**Offline** · Click **Save offline app**, or open [`docs/index.html`](./docs/index.html) from a clone. Everything the editor needs is in that file. Your edits stay in memory until you export them or close the tab.
+**Offline** · [Download DiffTape.html](https://github.com/Hugohong258/difftape/releases/latest/download/DiffTape.html) and open it in your browser. Everything the editor needs is in that file. Try dropping [demo.svg](https://github.com/Hugohong258/difftape/releases/latest/download/demo.svg) into the editor, then change the timing. Your edits stay in memory until you export them or close the tab.
 
 ## CLI
 

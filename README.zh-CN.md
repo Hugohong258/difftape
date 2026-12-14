@@ -3,6 +3,7 @@
   <p><strong>把 git diff 变成可以嵌入 README 的 SVG 动画。</strong></p>
   <p>
     <a href="https://hugohong258.github.io/difftape/?lang=zh"><b>在线试用</b></a> ·
+    <a href="https://github.com/Hugohong258/difftape/releases/latest/download/DiffTape.html">下载离线版</a> ·
     <a href="#命令行">命令行</a> ·
     <a href="#javascript-接口">JavaScript 接口</a> ·
     <a href="./README.md">English</a>
@@ -13,7 +14,7 @@
       <img src="./assets/example.svg" width="760" alt="把两个串行请求改成 Promise.all 并行请求，点击即可编辑示例">
     </picture>
   </a>
-  <p><sub>这段 5 秒动画只有约 16 KB，点击图片就能修改示例。</sub></p>
+  <p><sub>点击图片就能修改示例。同一段 5 秒动画，<a href="./assets/example.svg">SVG 约 16 KB</a>，<a href="./assets/demo.gif">GIF 约 271 KB</a>。</sub></p>
 </div>
 
 ```sh
@@ -52,7 +53,14 @@ git diff | npx -y github:Hugohong258/difftape -o change.svg
 | PNG 图片 | 幻灯片、截图 | 以 2 倍分辨率保存当前画面。 |
 | 可编辑链接 | 请别人调整示例 | 链接自带代码和配置，无需账号和后端。 |
 
-**离线使用**　点击「保存离线版」，或直接打开仓库中的 [`docs/index.html`](./docs/index.html)。字体、示例和编辑器都包含在这一个文件里。关闭标签页前请导出需要保留的改动。
+**离线使用**　[下载 DiffTape.html](https://github.com/Hugohong258/difftape/releases/latest/download/DiffTape.html)，用浏览器打开即可。字体、示例和编辑器都包含在这一个文件里。试试把 [demo.svg](https://github.com/Hugohong258/difftape/releases/latest/download/demo.svg) 拖进编辑器，改一下动画时长。关闭标签页前请导出需要保留的改动。
+
+<details>
+<summary>查看中文编辑器截图</summary>
+
+![左侧粘贴 Git 补丁，右侧预览代码移到 Promise.all 的效果](./assets/editor-zh.png)
+
+</details>
 
 ## 命令行
 
