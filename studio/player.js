@@ -21,26 +21,29 @@ export function player() {
   let frameId
   let scene
 
+  const looping = () => loop.getAttribute('aria-pressed') === 'true'
+  // Leave the final code visible for the loop's reset interval in single play.
+  const visibleProgress = () => (looping() ? progress : Math.min(progress, 0.86))
+
   function redraw() {
     if (!scene) return
     const time = progress * scene.options.duration
-    for (const animation of animations) animation.currentTime = time * 1000
+    const shown = visibleProgress()
+    for (const animation of animations)
+      animation.currentTime = shown * scene.options.duration * 1000
     timeline.value = Math.round(progress * 1000)
     timeline.setAttribute('aria-valuetext', time.toFixed(1) + 's')
     elapsed.value = time.toFixed(1) + 's'
     updateRange(timeline)
-    if (!animations.length) screen.innerHTML = renderSVG(scene, { progress })
+    if (!animations.length) screen.innerHTML = renderSVG(scene, { progress: shown })
   }
 
   function animate(now) {
     if (!playing || !scene) return
     if (last) progress += (now - last) / (1000 * scene.options.duration)
     last = now
-    if (progress >= 0.86 && loop.getAttribute('aria-pressed') === 'false') {
-      seek(0.86)
-      return
-    }
     if (progress >= 1) {
+      if (!looping()) return seek(1)
       progress %= 1
     }
     redraw()
@@ -64,7 +67,7 @@ export function player() {
   }
   function toggle() {
     if (!scene) return
-    if (!playing && progress >= 0.86 && loop.getAttribute('aria-pressed') === 'false') progress = 0
+    if (!playing && progress >= 1) progress = 0
     playing = !playing
     sync()
   }
@@ -86,9 +89,10 @@ export function player() {
     sync()
   }
   play.addEventListener('click', toggle)
-  loop.addEventListener('click', () =>
-    loop.setAttribute('aria-pressed', String(loop.getAttribute('aria-pressed') !== 'true')),
-  )
+  loop.addEventListener('click', () => {
+    loop.setAttribute('aria-pressed', String(!looping()))
+    redraw()
+  })
   timeline.addEventListener('input', () => seek(Number(timeline.value) / 1000))
   reduce.addEventListener('change', () => {
     if (reduce.matches) seek(0.65)
@@ -101,7 +105,7 @@ export function player() {
     seek,
     toggle,
     get progress() {
-      return progress
+      return visibleProgress()
     },
   }
 }

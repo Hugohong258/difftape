@@ -83,6 +83,15 @@ async function paletteFor(ctx, scene) {
   return palette
 }
 
+// Background transparency is fixed for the whole clip. With GIF disposal 1,
+// unchanged pixels can reuse the previous canvas instead of being encoded again.
+export function markUnchanged(indexed, previous, transparent) {
+  for (let p = 0; p < indexed.length; p++) {
+    if (previous[p] === indexed[p]) indexed[p] = transparent
+    else previous[p] = indexed[p]
+  }
+}
+
 export async function gif(scene, signal, report) {
   const ctx = canvas(scene, Math.min(1, 1050 / scene.width, 900 / scene.height))
   const { width, height } = ctx.canvas
@@ -90,6 +99,7 @@ export async function gif(scene, signal, report) {
   const frames = frameTimes(scene.options.duration)
   const palette = await paletteFor(ctx, scene)
   const transparentIndex = palette.length - 1
+  const previous = new Uint8Array(width * height).fill(transparentIndex)
   for (const [i, frame] of frames.entries()) {
     signal.throwIfAborted()
     await paint(ctx, scene, frame.progress)
@@ -97,6 +107,7 @@ export async function gif(scene, signal, report) {
     const indexed = applyPalette(data, palette.slice(0, -1))
     for (let p = 0; p < indexed.length; p++)
       if (data[p * 4 + 3] < 128) indexed[p] = transparentIndex
+    markUnchanged(indexed, previous, transparentIndex)
     encoder.writeFrame(indexed, width, height, {
       palette: i === 0 ? palette : undefined,
       delay: frame.delay,

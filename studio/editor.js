@@ -17,9 +17,9 @@ function syncScroll() {
 }
 
 function colorize() {
-  const lines = patch.value.split('\n')
   // Avoid constructing a DOM row per line on large pastes.
-  const plain = lines.length > 3000 || patch.value.length > 140000
+  const lines = patch.value.length > 140000 ? null : patch.value.split('\n')
+  const plain = !lines || lines.length > 3000
   patch.classList.toggle('plain', plain)
   paint.replaceChildren()
   if (plain) return
@@ -46,6 +46,7 @@ function colorize() {
 // A common edit in the playground is adding a line without updating @@ sizes.
 // Offer a repair only for one unambiguous hunk, on explicit request.
 export function recount(input) {
+  if (input.length > MAX_INPUT) return
   const lines = input.split('\n')
   if (lines.at(-1) === '') lines.pop()
   const i = lines.findIndex((x) => x.startsWith('@@'))
