@@ -14,6 +14,12 @@ npm start
 
 Open the loopback address printed by the server. Run `npm run build` after editing the source, then refresh the page. For UI changes, check a narrow viewport, keyboard controls and the reduced-motion preference.
 
+When changing export behavior, try the parallel requests example in both languages.
+
+- Download **Share SVG** and check that the Markdown reference matches its file name. Both states should play and the file should contain no `<metadata>`. Importing it should leave the current draft intact.
+- Try saving and copying **Editable SVG**, pressing Ctrl/⌘ + Enter, and copying an edit link. Check the warning before confirming. Cancel once, then confirm and reopen the editable file.
+- Save the offline editor and repeat the export with networking disabled.
+
 ## Where to look
 
 | File | Responsibility |

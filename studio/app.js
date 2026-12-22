@@ -61,13 +61,23 @@ function popup(button, list) {
     closeMenu()
     if (visible) return
     list.hidden = false
+    list.scrollTop = 0
     button.setAttribute('aria-expanded', 'true')
     activeMenu = { button, list }
   })
+  button.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    if (list.hidden) button.click()
+    const buttons = list.querySelectorAll('button')
+    buttons[e.key === 'ArrowDown' ? 0 : buttons.length - 1].focus()
+  })
   list.addEventListener('keydown', (e) => {
-    if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
     e.preventDefault()
     const buttons = Array.from(list.querySelectorAll('button'))
+    if (e.key === 'Home') return buttons[0].focus()
+    if (e.key === 'End') return buttons.at(-1).focus()
     const delta = e.key === 'ArrowDown' ? 1 : -1
     const i = buttons.indexOf(document.activeElement)
     buttons[(i + delta + buttons.length) % buttons.length].focus()
@@ -208,30 +218,50 @@ async function copy(value, message = t('copied')) {
   }
 }
 
-async function save(type) {
+const sharing = $('#sharing')
+$('#cancelShare').onclick = () => sharing.close()
+sharing.onclose = () => {
+  if (!sharing.open) $('#confirmShare').onclick = null
+}
+
+function save(type) {
   const selected = scene
   if (!selected) return
   closeMenu(true)
+  if (!['svg', 'copy', 'link'].includes(type)) return exportSelection(type, selected)
+
+  // Every route that hands out the patch, including the shortcut, goes through here.
+  const link = type === 'link'
+  $('#shareTitle').textContent = t(link ? 'editLink' : 'svg')
+  $('#shareNote').textContent = t(link ? 'shareNote' : 'projectNote')
+  const confirm = $('#confirmShare')
+  confirm.textContent = t(link ? 'copyLink' : type === 'copy' ? 'copy' : 'saveSvg')
+  confirm.onclick = () => {
+    sharing.close()
+    exportSelection(type, selected)
+  }
+  sharing.showModal()
+}
+
+async function exportSelection(type, selected) {
   const stem = filename(selected.hunk)
-  const svg = () => renderSVG(selected) + '\n'
+  const shareFile = stem + '-share.svg'
   try {
-    if (type === 'svg') return download(svgBlob(svg()), stem + '.svg')
+    if (['share', 'copyShare', 'svg', 'copy'].includes(type)) {
+      const editable = type === 'svg' || type === 'copy'
+      const svg = renderSVG(selected, { editable }) + '\n'
+      if (type === 'copy' || type === 'copyShare') return copy(svg)
+      return download(svgBlob(svg), editable ? stem + '.svg' : shareFile)
+    }
     if (type === 'png') return download(await png(selected, viewer.progress), stem + '.png')
-    if (type === 'copy') return copy(svg())
     if (type === 'md')
-      return copy(`![Code change in ${stem.slice(0, -5)}](./${stem}.svg)`, t('mdNote'))
+      return copy(`![Code change in ${stem.slice(0, -5)}](./${shareFile})`, t('mdNote'))
     if (type === 'link') {
-      const dialog = $('#sharing')
-      dialog.showModal()
-      $('#copyLink').onclick = () => {
-        dialog.close()
-        try {
-          copy(editLink(selected))
-        } catch {
-          notify(t('tooLong'))
-        }
+      try {
+        return copy(editLink(selected))
+      } catch {
+        return notify(t('tooLong'))
       }
-      return
     }
     const saving = $('#saving')
     const task = new AbortController()
@@ -289,7 +319,7 @@ function guide(cli) {
     paragraph('cliIntro')
     snippet(cmd + ' --demo -o example.svg')
     paragraph('cliPipe')
-    snippet('git diff | ' + cmd + ' -o change.svg')
+    snippet('git diff | ' + cmd + ' --no-metadata -o change-share.svg')
     paragraph('cliMulti')
     const link = document.createElement('a')
     link.href = 'https://github.com/Hugohong258/difftape#cli'
@@ -304,7 +334,7 @@ function guide(cli) {
       ['← / →', 'skip'],
       ['F', 'expand'],
       ['Esc', 'close'],
-      ['Ctrl / ⌘ + Enter', 'svg'],
+      ['Ctrl / ⌘ + Enter', 'saveSvg'],
       ['?', 'keys'],
     ]
     const dl = document.createElement('dl')

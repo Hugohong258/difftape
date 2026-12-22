@@ -14,16 +14,18 @@
       <img src="./assets/example.svg" width="760" alt="Two sequential requests become one Promise.all call. Click to edit the example.">
     </picture>
   </a>
-  <p><sub>Click to edit this five-second loop. Compare the <a href="./assets/example.svg">16 KB SVG</a> and <a href="./assets/demo.gif">271 KB GIF</a>.</sub></p>
+  <p><sub>Click to edit this five-second loop. Compare the <a href="./assets/example.svg">16 KB editable SVG</a> and <a href="./assets/demo.gif">271 KB GIF</a>.</sub></p>
 </div>
 
 ```sh
-git diff | npx -y github:Hugohong258/difftape -o change.svg
+git diff | npx -y github:Hugohong258/difftape --no-metadata -o change-share.svg
 ```
 
 DiffTape follows the parts of your code that move, fades out deleted tokens, and highlights what arrives. Put the resulting file next to a Markdown document. It plays as an image, with no scripts, remote fonts, or video player.
 
-**The SVG is also the project file.** Drop it into the [editor](https://hugohong258.github.io/difftape/) to change the timing, theme, or code. The editor works offline and the CLI has zero runtime dependencies.
+**Check both versions before sharing.** The command above leaves out the editable project. The animation still shows deleted code, context and the file label. For the final frame alone, use `--still after`.
+
+To keep a working copy, omit `--no-metadata`. Drop the editable SVG into the [editor](https://hugohong258.github.io/difftape/) to change the timing, theme, or code. The editor works offline and the CLI has zero runtime dependencies.
 
 ## Try a change
 
@@ -40,20 +42,23 @@ DiffTape follows the parts of your code that move, fades out deleted tokens, and
 
 1. [Open DiffTape](https://hugohong258.github.io/difftape/). Paste unified diff text, drop a `.patch` file, or choose **Before & after**. Dropping two source files also works. Use the swap button to reverse them.
 2. Pick a change from the file selector if the patch contains several. Press **Space** to pause, **←** or **→** to inspect the two states, and **F** to expand the preview.
-3. Choose **Export**. For a README, save the animated SVG beside your Markdown file and reference it like this.
+3. Choose **Export → Share SVG**. Save the file beside your README and select **Copy Markdown for share SVG**. For the parallel requests example, the reference looks like this.
 
 ```md
-![Load a user and their posts concurrently](./change.svg)
+![Load a user and their posts concurrently](./profile-diff-share.svg)
 ```
 
 | Output | Use it for | Detail |
 | --- | --- | --- |
-| Animated SVG | Documentation, release notes | Scalable and editable. Plays in browsers that allow CSS animation in SVG images. |
+| Share SVG | READMEs, release notes | Animated, with no embedded project. Both versions remain readable. |
+| Editable SVG | Saving a draft | Stores the selected patch and settings. Reopens in DiffTape. |
 | Animated GIF | Chats and sites that block SVG | Loops at up to 1050 × 900. |
 | PNG | Slides and screenshots | Captures the current frame at 2× resolution. |
 | Edit link | Asking someone to tweak a clip | Contains the selected code and settings. No backend or account. |
 
-**Offline** · [Download DiffTape.html](https://github.com/Hugohong258/difftape/releases/latest/download/DiffTape.html) and open it in your browser. Everything the editor needs is in that file. Try dropping [demo.svg](https://github.com/Hugohong258/difftape/releases/latest/download/demo.svg) into the editor, then change the timing. Your edits stay in memory until you export them or close the tab.
+The copy button beside each SVG copies that version's markup. **Ctrl/⌘ + Enter** opens the editable export confirmation. To share just the result, jump to **After** with **→** outside the editor, then export a PNG.
+
+**Offline** · [Download DiffTape.html](https://github.com/Hugohong258/difftape/releases/latest/download/DiffTape.html) and open it in your browser. Everything the editor needs is in that file. Try dropping [demo.svg](https://github.com/Hugohong258/difftape/releases/latest/download/demo.svg) into the editor, then change the timing. Save an editable SVG before closing the tab to keep your work.
 
 ## CLI
 
@@ -75,12 +80,13 @@ difftape before.py after.py --background iris --theme paper -o refactor.svg
 git show --format= HEAD | difftape --list
 git show --format= HEAD | difftape --hunk 1 -o change.svg
 
-# Restyle an exported animation, or extract a static frame
+# Keep change.svg as the editable original
 difftape change.svg --duration 7 --background alpine -o slower.svg
+difftape change.svg --no-metadata --name example.ts -o share.svg
 difftape change.svg --still after -o finished.svg
 ```
 
-The CLI reads stdin, a patch file, a DiffTape SVG, or two source files. It writes SVG to stdout by default. Use `-o` for a file, especially on Windows. With multiple hunks it asks for an explicit selection. Numbers start at 1.
+The CLI reads stdin, a patch file, an editable DiffTape SVG, or two source files. It writes editable SVG to stdout by default. Use `-o` for a file, especially on Windows. With multiple hunks it asks for an explicit selection. Numbers start at 1. Interactive terminals show a reminder on stderr before exporting an animation or link.
 
 <details>
 <summary>Options</summary>
@@ -93,6 +99,7 @@ The CLI reads stdin, a patch file, a DiffTape SVG, or two source files. It write
 | `--theme NAME` | `night`, `paper`, `ocean` |
 | `--duration SEC` · `--padding PX` | 2–15 seconds (default 5), 0–160 pixels (default 64). |
 | `--no-highlight` · `--no-numbers` | Hide line highlights or line numbers. |
+| `--no-metadata` | Omit project data and limit the title to the displayed path. Cannot be combined with `--link` or `--list`. |
 | `--still before` · `--still after` | Write a static SVG without edit metadata. |
 | `--link` | Print an editable URL containing the selected code. |
 | `-o, --output FILE` · `-f, --force` | Save a file. Existing files are protected unless you pass `--force`. |
@@ -114,14 +121,19 @@ const [change] = compare(
 )
 const scene = createScene(change, { background: 'lagoon', duration: 4 })
 const animation = renderSVG(scene)
+const share = renderSVG(scene, { editable: false })
 const still = renderSVG(scene, { progress: 0.65 })
 ```
 
-Use `parsePatch(text)` to get hunks from Git. `readProject(svg)` returns the selected patch and render settings. See the [public types](./src/index.d.ts) for the complete API.
+Use `parsePatch(text)` to get hunks from Git. `readProject(animation)` returns the selected patch and render settings. Share copies and stills have no project to read. See the [public types](./src/index.d.ts) for the complete API.
 
 ## What goes into a file?
 
-DiffTape processes your code locally. The editor has no analytics or upload endpoint. **Animated SVGs and edit links include both versions of the selected hunk**, including deleted lines, context and the displayed file path. Review these before sharing. Links encode the content in the URL fragment without encryption. Anyone with the link can read it, and browsers may keep it in history. The link option is limited to 5,600 bytes of project data.
+DiffTape processes code locally. The editor has no analytics or upload endpoint.
+
+- **Editable SVGs and edit links** store the selected patch, including deleted lines, context, the full file label and settings. Anyone with the file or link can recover that data. The URL fragment is unencrypted and may remain in browser history. Links support up to 5,600 bytes of project data.
+- **Share SVGs** omit the embedded patch and settings. The animation still contains text from both versions, even when a viewer shows only the final frame. Check the code and file path first. Use `--name example.ts` to replace the path. GIFs also show both versions.
+- **For only the final code**, use `--still after` or export a PNG at the final state. Review the remaining code and file label too.
 
 - Each input is limited to 2 MiB of UTF-8 text. A clip supports 36 lines per side, 160 display columns, and 1,600 tokens. For a large change, try `git diff -U1 -- path/to/file` or extract a smaller example.
 - The parser accepts ordinary unified text hunks. Binary changes, rename-only changes and combined merge diffs have no supported animation. Two-file comparisons normalize line endings and ignore a final newline difference.

@@ -41,8 +41,16 @@ export function compare(
   options?: { name?: string; context?: number },
 ): Hunk[]
 export function createScene(hunk: Hunk, settings?: Partial<RenderOptions>): Scene
-/** Omit progress to animate. Set 0–1 for a still with no editing metadata. */
-export function renderSVG(scene: Scene, options?: { progress?: number }): string
+export function renderSVG(
+  scene: Scene,
+  options?: {
+    /** Omit to animate. Set 0–1 for a still with no editing metadata. */
+    progress?: number
+    /** Defaults to true. False omits the project and limits the title to the displayed
+     * path. The animation still contains both versions, including deleted code. */
+    editable?: boolean
+  },
+): string
 export function readProject(svg: string): Project
 /** The URL contains both versions of the selected code. */
 export function editLink(scene: Scene): string

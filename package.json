@@ -1,6 +1,6 @@
 {
   "name": "difftape",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Turn a git diff into a self-contained, animated SVG for your README.",
   "license": "MIT",
   "author": "Hugohong258",

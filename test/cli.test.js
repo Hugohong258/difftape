@@ -37,6 +37,23 @@ test('multiple hunks need an explicit choice and only that choice is exported', 
   assert.equal(readProject(stdout).options.duration, 4.5)
 })
 
+test('--no-metadata keeps both visible states of just the selected hunk', () => {
+  const patch = '@@ -1 +1 @@\n-OTHER\n+ELSE\n@@ -8 +8 @@\n-OLD_ONLY\n+NEW_ONLY\n'
+  const project = run(['-n', '2'], patch)
+  const shared = run(['-n', '2', '--no-metadata'], patch)
+  assert.equal(shared.status, 0)
+  assert.equal(shared.stderr, '')
+  assert.match(shared.stdout, /@keyframes/)
+  assert.match(shared.stdout, />OLD_ONLY</)
+  assert.match(shared.stdout, />NEW_ONLY</)
+  assert.doesNotMatch(shared.stdout, /<metadata|difftape-v1|OTHER|ELSE|@@ /)
+  assert.equal(run(['--no-metadata'], project.stdout).stdout, shared.stdout)
+  assert.match(run([], shared.stdout).stderr, /editable/)
+  const still = run(['--no-metadata', '--still', 'after'], project.stdout)
+  assert.match(still.stdout, />NEW_ONLY</)
+  assert.doesNotMatch(still.stdout, /<metadata|OLD_ONLY|@keyframes/)
+})
+
 test('two source files, exclusive writes, and SVG reimport', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'difftape test-'))
   const [a, b, out] = ['a.py', '示例.py', 'out.svg'].map((name) => join(dir, name))
@@ -73,6 +90,8 @@ test('invalid arguments never produce a partial SVG', () => {
     ['--theme', 'constructor'],
     ['--hunk', '0'],
     ['--still', 'yes'],
+    ['--no-metadata', '--link'],
+    ['--no-metadata', '--list'],
   ]) {
     const result = run(args, examples.parallel)
     assert.equal(result.status, 1)

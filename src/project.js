@@ -44,7 +44,7 @@ export function editLink({ hunk, options }) {
   const data = JSON.stringify({ patch: toPatch(hunk), options: normalizeOptions(options) })
   const bytes = new TextEncoder().encode(data)
   if (bytes.length > maxLinkBytes)
-    throw new Error('This edit is too large for a link. Share the animated SVG instead.')
+    throw new Error('This edit is too large for a link. Use an editable SVG to keep the project.')
   const str = btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
@@ -77,7 +77,9 @@ export function readProject(source) {
   const start = source.indexOf(tag)
   const stop = source.indexOf(end, start + tag.length)
   if (start < 0 || stop < 0)
-    throw new Error('No editable project found. Use an animated SVG exported by DiffTape.')
+    throw new Error(
+      'No editable project found. Open an editable DiffTape SVG. Share copies and stills cannot be reopened.',
+    )
   const entities = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }
   const json = source
     .slice(start + tag.length, stop)

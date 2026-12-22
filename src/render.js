@@ -41,13 +41,12 @@ function prepare(hunk) {
   return { before, after, length, width, rows, added, removed }
 }
 
-function backdrop(layout, options, colors, title) {
+function backdrop(layout, options, colors, label) {
   const { pad, w, h, width } = layout
   const shadow =
     options.background !== 'clear' && pad > 0
       ? `<defs><filter id="dt-shadow" x="-50%" y="-75%" width="200%" height="250%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#110c26" flood-opacity=".32"/></filter></defs><rect x="${pad}" y="${pad}" width="${w}" height="${h}" rx="18" fill="${colors.bg}" filter="url(#dt-shadow)"/>`
       : ''
-  const label = shorten(title, Math.floor((w - 300) / 10.8))
   const dots = ['#ff6b65', '#ffc255', '#54d477']
     .map((c, i) => `<circle cx="${29 + i * 22}" cy="30" r="6.5" fill="${c}"/>`)
     .join('')
@@ -193,25 +192,29 @@ export function createScene(input, settings = {}) {
   const w = Math.max(678, Math.ceil(left + info.width * CELL + 35))
   const h = BAR + 54 + Math.max(3, info.length) * STEP
   const layout = { w, h, x: pad + left, pad, width: w + 2 * pad, height: h + 2 * pad }
+  const label = shorten(hunk.name, Math.floor((w - 300) / 10.8))
   return {
     width: layout.width,
     height: layout.height,
     options,
     hunk,
-    base: backdrop(layout, options, palette, hunk.name),
+    label,
+    base: backdrop(layout, options, palette, label),
     nodes: layers(hunk, info, layout, options, palette),
   }
 }
 
-/** Omit progress for a looping SVG, or pass a fraction in [0, 1] for a still. */
-export function renderSVG(scene, { progress, player = false } = {}) {
+/** Both versions remain readable in a loop even when the editing data is omitted. */
+export function renderSVG(scene, { progress, player = false, editable = true } = {}) {
   const { width, height, hunk, options, base, nodes } = scene
+  if (typeof editable !== 'boolean') throw new Error('Expected a boolean for editable.')
   const still = progress !== undefined
   if (still && (!Number.isFinite(progress) || progress < 0 || progress > 1))
     throw new Error('Progress must be between 0 and 1.')
   const { added, removed } = counts(hunk)
-  const title = `${hunk.name} · ${removed} removed, ${added} added`
-  const meta = !still && !player ? metadata(hunk, options) : ''
+  // A share copy must not expose a longer path in <title> than in the header.
+  const title = `${editable ? hunk.name : scene.label} · ${removed} removed, ${added} added`
+  const meta = editable && !still && !player ? metadata(hunk, options) : ''
   const css = still ? '' : `<style>${styleSheet(options.duration, player)}</style>`
   const body = nodes.map((node) => animate(node, still ? progress * 100 : undefined)).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace" font-size="${FONT}" font-variant-ligatures="none" xml:space="preserve">

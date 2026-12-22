@@ -41,7 +41,32 @@
   font-weight: 620;
 }
 .exports {
-  width: 288px;
+  width: 328px;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.exports button {
+  white-space: normal;
+  line-height: 1.4;
+}
+.svg-row {
+  display: flex;
+  align-items: center;
+}
+.svg-row .icon {
+  width: 36px;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+  margin-right: 6px;
+  background: var(--shade);
+}
+.svg-row .icon:hover {
+  background: var(--line);
+}
+.exports button:focus-visible {
+  outline-offset: -2px;
 }
 .exports hr {
   border: 0;
@@ -53,9 +78,9 @@
   white-space: normal;
   margin: 6px;
   padding: 9px 10px;
-  background: #f5f5f7;
+  background: #fff3ea;
   border-radius: 8px;
-  color: #646775;
+  color: #834322;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -96,6 +121,14 @@ dialog::backdrop {
 }
 .modal form {
   float: right;
+}
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 22px;
 }
 .modal h2 {
   font-size: 21px;

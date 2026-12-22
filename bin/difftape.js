@@ -24,10 +24,11 @@ const help = `DiffTape — turn a git diff into an animated SVG
   difftape changes.patch --list
   difftape changes.patch --hunk 2 -o second.svg
   difftape change.svg --background iris -o remix.svg
-  difftape --demo > example.svg
+  difftape change.svg --no-metadata -o share.svg
+  difftape --demo -o example.svg
 
 Input
-  A unified patch on stdin or in a file, a DiffTape SVG, or two source files.
+  A unified patch on stdin or in a file, an editable DiffTape SVG, or two source files.
   -l, --list              Show the available hunks instead of rendering
   -n, --hunk N            Select a hunk (1-based, required for multiple hunks)
       --context N         Context lines when comparing two files (0–50)
@@ -43,12 +44,15 @@ Output
       --padding PX        Outer padding, 0–160 (default 64)
       --no-numbers        Hide line numbers
       --no-highlight      Hide line tint and +/- markers
+      --no-metadata       Omit project data. Animated code remains readable
       --still SIDE        Static SVG: before or after, without project data
       --link              Print a playground URL containing the selected code
   -h, --help              Show help
   -v, --version           Show version
 
-Only the selected hunk is exported. Review it for sensitive text before sharing.`
+Editable SVGs (default) and links store the selected patch, including deleted
+lines, context and file path. Check both versions before sharing any animation.
+Use --still after for only the final frame.`
 
 async function input(path) {
   const stream = path && path !== '-' ? createReadStream(path) : process.stdin
@@ -88,6 +92,7 @@ async function main() {
       still: str,
       context: str,
       link: bool,
+      'no-metadata': bool,
       'no-numbers': bool,
       'no-highlight': bool,
     },
@@ -101,6 +106,9 @@ async function main() {
     throw new Error('Use a patch, two files, or --demo. See --help.')
   if (args.context !== undefined && files.length !== 2)
     throw new Error('--context requires two source files.')
+  const editable = !args['no-metadata']
+  if (!editable && (args.link || args.list))
+    throw new Error('--no-metadata cannot be combined with --link or --list.')
   if (args.link && (args.still || args.output || args.list))
     throw new Error('--link cannot be combined with --still, --output or --list.')
   if (!files.length && !args.demo && process.stdin.isTTY) return console.log(help)
@@ -146,9 +154,15 @@ async function main() {
   if (args['no-numbers']) options.numbers = false
   if (args['no-highlight']) options.highlight = false
   const scene = createScene(hunk, options)
+  if (process.stderr.isTTY && !args.still)
+    console.error(
+      editable
+        ? 'DiffTape: The project includes deleted lines, context and the file path. Review before sharing.'
+        : 'DiffTape: No project data. Both versions, including deleted code, remain readable.',
+    )
   if (args.link) return console.log(editLink(scene))
   const progress = args.still ? (args.still === 'before' ? 0 : 0.65) : undefined
-  const svg = renderSVG(scene, { progress }) + '\n'
+  const svg = renderSVG(scene, { progress, editable }) + '\n'
   if (!args.output || args.output === '-') return process.stdout.write(svg)
   await writeFile(args.output, svg, { flag: args.force ? 'w' : 'wx' })
 }

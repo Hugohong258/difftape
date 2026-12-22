@@ -41,6 +41,31 @@ test('every theme and background produces a deterministic editable loop', () => 
     }
 })
 
+test('share SVG keeps the animation but omits the entire project', () => {
+  const scene = createScene(parsePatch(examples.locale)[0], { duration: 6, theme: 'paper' })
+  const original = renderSVG(scene)
+  const shared = renderSVG(scene, { editable: false })
+  assert.equal(shared, original.replace(/<metadata\b[^>]*>.*?<\/metadata>/s, ''))
+  assert.doesNotMatch(shared, /<metadata|difftape-v1|@@ |#edit=/)
+  assert.throws(() => readProject(shared), /editable/)
+  assert.equal(renderSVG(scene, { editable: true }), original)
+  assert.equal(renderSVG(scene), original)
+  assert.throws(() => renderSVG(scene, { editable: 'false' }), /editable/)
+})
+
+test('share SVG title never reveals a path prefix truncated on screen', () => {
+  const name = 'UNSHOWN/' + 'long-folder/'.repeat(5) + '示例.ts'
+  const scene = createScene(compare('OLD_TOKEN', 'NEW_TOKEN', { name })[0])
+  assert.match(readProject(renderSVG(scene)).patch, /UNSHOWN/)
+  const shared = renderSVG(scene, { editable: false })
+  assert.match(shared, /<title>….*示例\.ts/)
+  assert.doesNotMatch(shared, /UNSHOWN/)
+  assert.match(shared, />OLD_TOKEN</)
+  assert.match(shared, />NEW_TOKEN</)
+  const after = renderSVG(scene, { progress: 0.65, editable: false })
+  assert.doesNotMatch(after, /UNSHOWN|OLD_TOKEN|<metadata/)
+})
+
 test('no unselected content or editing data in static output', () => {
   const [hunk] = compare('OLD_TOKEN', 'NEW_TOKEN')
   const scene = createScene(hunk)

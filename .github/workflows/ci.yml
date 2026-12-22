@@ -32,3 +32,4 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run verify
       - run: node bin/difftape.js --demo -o example.svg
+      - run: node bin/difftape.js example.svg --no-metadata -o share.svg

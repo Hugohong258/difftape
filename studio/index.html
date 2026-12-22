@@ -6,7 +6,7 @@
   <meta name="description" content="Turn a git diff or two code snippets into an animated SVG, GIF or PNG for your README. Works offline.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="DiffTape — Animate your git diff">
-  <meta property="og:description" content="Make a small, editable SVG for your README. Start with a patch or two code snippets. Works offline.">
+  <meta property="og:description" content="Animate a patch or two code snippets. Save an editable project or a share SVG for your README. Works offline.">
   <meta property="og:url" content="https://hugohong258.github.io/difftape/">
   <meta property="og:image" content="https://hugohong258.github.io/difftape/social.png">
   <meta property="og:image:alt" content="DiffTape shows two requests refactored to use Promise.all">
@@ -33,14 +33,21 @@
       <div class="popup-root">
         <button id="export" class="primary" aria-expanded="false" aria-controls="exports"><i data-icon="download"></i><span data-msg="export"></span><i data-icon="arrow"></i></button>
         <div class="popup exports" id="exports" hidden>
-          <button data-save="svg"><i data-icon="svg"></i><span><b data-msg="svg"></b><small data-msg="svgNote"></small></span></button>
-          <button data-save="gif"><i data-icon="film"></i><span><b data-msg="gif"></b><small data-msg="gifNote"></small></span></button>
+          <p id="exportNote" data-msg="privacyExport"></p>
+          <div class="svg-row">
+            <button data-save="share" aria-describedby="exportNote"><i data-icon="svg"></i><span><b data-msg="shareSvg"></b><small data-msg="shareSvgNote"></small></span></button>
+            <button class="icon" data-save="copyShare" data-tip="copyShare" aria-describedby="exportNote"><i data-icon="copy"></i></button>
+          </div>
+          <div class="svg-row">
+            <button data-save="svg"><i data-icon="edit"></i><span><b data-msg="svg"></b><small data-msg="svgNote"></small></span></button>
+            <button class="icon" data-save="copy" data-tip="copy"><i data-icon="copy"></i></button>
+          </div>
+          <button data-save="md"><i data-icon="md"></i><span data-msg="markdown"></span></button>
+          <hr>
+          <button data-save="gif" aria-describedby="exportNote"><i data-icon="film"></i><span><b data-msg="gif"></b><small data-msg="gifNote"></small></span></button>
           <button data-save="png"><i data-icon="image"></i><span><b data-msg="png"></b><small data-msg="pngNote"></small></span></button>
           <hr>
-          <button data-save="copy"><i data-icon="copy"></i><span data-msg="copy"></span></button>
-          <button data-save="md"><i data-icon="md"></i><span data-msg="markdown"></span></button>
           <button data-save="link"><i data-icon="link"></i><span data-msg="editLink"></span></button>
-          <p data-msg="privacyExport"></p>
         </div>
       </div>
     </div>
@@ -167,11 +174,14 @@
   <progress max="1" value="0"></progress>
   <form method="dialog"><button class="outlined" data-msg="cancel"></button></form>
 </dialog>
-<dialog class="modal" id="sharing" aria-labelledby="shareTitle">
+<dialog class="modal" id="sharing" aria-labelledby="shareTitle" aria-describedby="shareNote">
   <form method="dialog"><button class="icon" data-tip="close"><i data-icon="close"></i></button></form>
-  <h2 id="shareTitle" data-msg="editLink"></h2>
-  <p data-msg="shareNote"></p>
-  <button id="copyLink" class="primary"><i data-icon="link"></i><span data-msg="copyLink"></span></button>
+  <h2 id="shareTitle"></h2>
+  <p id="shareNote"></p>
+  <div class="confirm-actions">
+    <button id="cancelShare" class="outlined" data-msg="cancel"></button>
+    <button id="confirmShare" class="primary"></button>
+  </div>
 </dialog>
 <div id="drop" hidden><div><i data-icon="upload"></i><span data-msg="drop"></span></div></div>
 <div id="toast" role="status" hidden><span></span><button data-msg="undo" hidden></button></div>
