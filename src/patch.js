@@ -42,6 +42,17 @@ function pathFromHeader(line) {
   return path === '/dev/null' ? '' : path
 }
 
+// Git writes a/ and b/ by default. With diff.mnemonicPrefix it names the sides
+// instead (commit, index, worktree, object, or 1/ and 2/), and -R swaps them.
+// The "diff --git" line tells such a prefix from a directory called w/.
+function hasPrefixes(oldPath, newPath, header) {
+  const sides = (a, b) =>
+    (!oldPath || oldPath.startsWith(a + '/')) && (!newPath || newPath.startsWith(b + '/'))
+  if (sides('a', 'b')) return true
+  const git = header.match(/^diff --git "?([abciow12])\/.* "?([abciow12])\//)
+  return !!git && git[1] !== git[2] && sides(git[1], git[2])
+}
+
 export function displayName(name) {
   if (typeof name !== 'string') throw new Error('Expected a file name.')
   const label = name.replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'snippet'
@@ -60,13 +71,17 @@ export function parsePatch(input) {
   const lines = splitLines(input)
   const hunks = []
   let name = 'snippet'
+  let gitHeader = ''
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    if (/^diff --(?:git|cc|combined) /.test(line)) name = 'snippet'
+    if (/^diff --(?:git|cc|combined) /.test(line)) {
+      name = 'snippet'
+      gitHeader = line
+    }
     if (line.startsWith('--- ') && lines[i + 1]?.startsWith('+++ ')) {
       let oldPath = pathFromHeader(line)
       let newPath = pathFromHeader(lines[++i])
-      if ((!oldPath || oldPath.startsWith('a/')) && (!newPath || newPath.startsWith('b/'))) {
+      if (hasPrefixes(oldPath, newPath, gitHeader)) {
         oldPath = oldPath.slice(2)
         newPath = newPath.slice(2)
       }

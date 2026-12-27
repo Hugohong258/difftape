@@ -34,6 +34,25 @@ test('added, deleted and file-like code lines', () => {
   assert.equal(parsePatch('--- x\t2026-10-10\n+++ y\t2026-10-11\n@@ -1 +1 @@\n-1\n+2')[0].name, 'y')
 })
 
+test('path prefixes from diff.mnemonicPrefix and reversed diffs', () => {
+  const name = (header, before, after) =>
+    parsePatch(`${header}\n--- ${before}\n+++ ${after}\n@@ -1 +1 @@\n-1\n+2`)[0].name
+  for (const [a, b] of ['iw', 'ci', 'cw', 'ow', '12', 'wi', 'ba']) {
+    const header = `diff --git ${a}/src/x.js ${b}/src/x.js`
+    assert.equal(name(header, `${a}/src/x.js`, `${b}/src/x.js`), 'src/x.js')
+    assert.equal(name(header, '/dev/null', `${b}/src/x.js`), 'src/x.js')
+    assert.equal(name(header, `${a}/src/x.js`, '/dev/null'), 'src/x.js')
+  }
+  assert.equal(
+    name('diff --git "i/\\303\\261.js" "w/\\303\\261.js"', '/dev/null', '"w/\\303\\261.js"'),
+    'ñ.js',
+  )
+  // With diff.noprefix, or without a git header, these are real directories.
+  assert.equal(name('diff --git w/x.js w/x.js', 'w/x.js', 'w/x.js'), 'w/x.js')
+  assert.equal(name('diff --git w/x.js w/x.js', '/dev/null', 'w/x.js'), 'w/x.js')
+  assert.equal(name('', 'i/x.js', 'w/x.js'), 'w/x.js')
+})
+
 test('rejects incomplete, malformed, and oversized changes', () => {
   for (const patch of [
     '\0',
