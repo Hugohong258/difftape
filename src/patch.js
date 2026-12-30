@@ -26,8 +26,7 @@ function splitLines(value) {
 }
 
 // Git's quoted file names can contain a sequence of octal-escaped UTF-8 bytes.
-function pathFromHeader(line) {
-  let path = line.slice(4).split('\t')[0]
+function pathFromHeader(path) {
   if (path.startsWith('"') && path.endsWith('"')) {
     const escaped = { a: '\x07', b: '\b', t: '\t', n: '\n', v: '\v', f: '\f', r: '\r' }
     path = path.slice(1, -1).replace(/(?:\\[0-3][0-7]{2})+|\\(.)/g, (text, simple) => {
@@ -42,15 +41,35 @@ function pathFromHeader(line) {
   return path === '/dev/null' ? '' : path
 }
 
-// Git writes a/ and b/ by default. With diff.mnemonicPrefix it names the sides
-// instead (commit, index, worktree, object, or 1/ and 2/), and -R swaps them.
-// The "diff --git" line tells such a prefix from a directory called w/.
-function hasPrefixes(oldPath, newPath, header) {
-  const sides = (a, b) =>
-    (!oldPath || oldPath.startsWith(a + '/')) && (!newPath || newPath.startsWith(b + '/'))
-  if (sides('a', 'b')) return true
-  const git = header.match(/^diff --git "?([abciow12])\/.* "?([abciow12])\//)
-  return !!git && git[1] !== git[2] && sides(git[1], git[2])
+function patchName(before, after, header, destination) {
+  const oldPath = pathFromHeader(before)
+  const newPath = pathFromHeader(after)
+  const path = newPath || oldPath
+
+  // Git records rename/copy destinations without any synthetic prefix.
+  if (destination && newPath === destination) return newPath
+  if (destination && newPath[1] === '/' && newPath.slice(2) === destination) return destination
+  if (!header) {
+    return (!oldPath || oldPath.startsWith('a/')) && (!newPath || newPath.startsWith('b/'))
+      ? path.slice(2)
+      : path
+  }
+
+  // Git leaves spaces unquoted. Locate the separator using the raw --- or +++
+  // field, including any quotes and octal escapes. One side may be /dev/null.
+  const split = oldPath ? before.length : header.length - after.length - 1
+  if (header[split] !== ' ') return path
+  const left = header.slice(0, split)
+  const right = header.slice(split + 1)
+  if ((oldPath && left !== before) || (newPath && right !== after)) return path
+  const a = left.match(/^"?([abciow12])\//)?.[1]
+  const b = right.match(/^"?([abciow12])\//)?.[1]
+  if (!a || !b || a === b) return path
+
+  // Without rename metadata, i/old and w/new may be real --no-prefix
+  // paths. Git uses a/b or 1/2 (also reversed) for --no-index comparisons.
+  const sameFile = !oldPath || !newPath || oldPath.slice(2) === newPath.slice(2)
+  return sameFile || ['ab', 'ba', '12', '21'].includes(a + b) ? path.slice(2) : path
 }
 
 export function displayName(name) {
@@ -72,20 +91,22 @@ export function parsePatch(input) {
   const hunks = []
   let name = 'snippet'
   let gitHeader = ''
+  let destination = ''
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (/^diff --(?:git|cc|combined) /.test(line)) {
       name = 'snippet'
-      gitHeader = line
+      gitHeader = line.startsWith('diff --git ') ? line.slice('diff --git '.length) : ''
+      destination = ''
     }
+    const target = gitHeader && line.match(/^(?:rename|copy) to (.+)$/)
+    if (target) destination = pathFromHeader(target[1])
     if (line.startsWith('--- ') && lines[i + 1]?.startsWith('+++ ')) {
-      let oldPath = pathFromHeader(line)
-      let newPath = pathFromHeader(lines[++i])
-      if (hasPrefixes(oldPath, newPath, gitHeader)) {
-        oldPath = oldPath.slice(2)
-        newPath = newPath.slice(2)
-      }
-      name = displayName(newPath || oldPath)
+      const before = line.slice(4).split('\t')[0]
+      const after = lines[++i].slice(4).split('\t')[0]
+      name = displayName(patchName(before, after, gitHeader, destination))
+      gitHeader = ''
+      destination = ''
       continue
     }
     if (!line.startsWith('@@')) continue

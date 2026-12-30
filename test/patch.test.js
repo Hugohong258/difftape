@@ -50,7 +50,39 @@ test('path prefixes from diff.mnemonicPrefix and reversed diffs', () => {
   // With diff.noprefix, or without a git header, these are real directories.
   assert.equal(name('diff --git w/x.js w/x.js', 'w/x.js', 'w/x.js'), 'w/x.js')
   assert.equal(name('diff --git w/x.js w/x.js', '/dev/null', 'w/x.js'), 'w/x.js')
+  assert.equal(name('diff --git b/x.js b/x.js', '/dev/null', 'b/x.js'), 'b/x.js')
+  assert.equal(name('diff --git a/x.js a/x.js', 'a/x.js', '/dev/null'), 'a/x.js')
   assert.equal(name('', 'i/x.js', 'w/x.js'), 'w/x.js')
+})
+
+test('rename and copy metadata distinguish real directories from Git prefixes', () => {
+  for (const kind of ['rename', 'copy']) {
+    for (const [before, after] of [
+      ['i/x.txt', 'w/x.txt'],
+      ['c/i/x.txt', 'i/w/x.txt'],
+    ]) {
+      const metadata = `${kind} from i/x.txt\n${kind} to w/x.txt`
+      const patch = `diff --git ${before} ${after}\n${metadata}\n--- ${before}\n+++ ${after}\n@@ -1 +1 @@\n-1\n+2`
+      assert.equal(parsePatch(patch)[0].name, 'w/x.txt')
+    }
+  }
+})
+
+test('no-index comparisons distinguish different paths from mnemonic prefixes', () => {
+  for (const [before, after] of [
+    ['i/old.txt', 'w/to.txt'],
+    ['1/i/old.txt', '2/w/to.txt'],
+    ['b/i/old.txt', 'a/w/to.txt'],
+  ]) {
+    const patch = `diff --git ${before} ${after}\n--- ${before}\n+++ ${after}`
+    assert.equal(parsePatch(patch + '\n@@ -1 +1 @@\n-1\n+2')[0].name, 'w/to.txt')
+  }
+})
+
+test('spaces before a prefix-like directory do not split the git header', () => {
+  const patch =
+    'diff --git i/lib i/sample.js w/lib i/sample.js\n--- i/lib i/sample.js\t\n+++ w/lib i/sample.js\t\n@@ -1 +1 @@\n-1\n+2'
+  assert.equal(parsePatch(patch)[0].name, 'lib i/sample.js')
 })
 
 test('rejects incomplete, malformed, and oversized changes', () => {
